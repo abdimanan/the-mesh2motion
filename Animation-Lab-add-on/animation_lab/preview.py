@@ -13,7 +13,7 @@ import bpy
 from bpy.app.handlers import persistent
 from mathutils import Matrix
 
-from . import apply, library, mixamo
+from . import apply, bodyparts, library, mixamo
 
 PREVIEW_PROPERTY = "animation_lab_preview"
 
@@ -158,7 +158,8 @@ def _temporary_rig(context, skeleton):
 def _play(context, entry, mirrored, match_scene_fps):
     scene = context.scene
     scene_fps = round(scene.render.fps / scene.render.fps_base)
-    action = mixamo.action_for(context, entry, target(), scene_fps, match_scene_fps, mirrored)
+    parts = bodyparts.enabled(context.window_manager.animation_lab)
+    action = bodyparts.action_for(context, entry, target(), scene_fps, match_scene_fps, mirrored, parts)
     apply.assign(target(), action)
     _session.animation_id = entry["id"]
 

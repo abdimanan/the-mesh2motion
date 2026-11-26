@@ -4,7 +4,7 @@ selected animation and the skeleton."""
 import bpy
 from bpy.types import Panel
 
-from . import apply, library, mixamo, preferences, preview, previews, properties
+from . import apply, bodyparts, library, mixamo, preferences, preview, previews, properties
 from .operators import (
     ANIMLAB_OT_apply_animation,
     ANIMLAB_OT_change_page,
@@ -136,9 +136,29 @@ def draw_apply_controls(layout, context, entry, state):
 
     box.operator(ANIMLAB_OT_import_rig.bl_idname, icon="ARMATURE_DATA")
     box.prop(state, "mirror", icon="MOD_MIRROR")
+    if bodyparts.supported(entry):
+        draw_body_parts(box, state)
     row = box.row(align=True)
     row.operator(ANIMLAB_OT_apply_animation.bl_idname, text="Apply", icon="ACTION").mode = "ACTION"
     row.operator(ANIMLAB_OT_apply_animation.bl_idname, text="Push to NLA", icon="NLA").mode = "NLA"
+
+
+def draw_body_parts(layout, state):
+    parts = bodyparts.enabled(state)
+    column = layout.column(align=True)
+    column.label(text=f"Body Parts: {bodyparts.label(parts)}", icon="OUTLINER_OB_ARMATURE")
+    row = column.row(align=True)
+    for key, text in (("ALL", "All"), ("UPPER", "Upper"), ("LOWER", "Lower"), ("HANDS", "Hands")):
+        row.operator("animation_lab.body_parts_preset", text=text).preset = key
+    # laid out like a body, left side of the character on the left
+    rows = (("HEAD", "SPINE", "HIPS"), ("ARM_L", "ARM_R"), ("HAND_L", "HAND_R"), ("LEG_L", "LEG_R"))
+    for keys in rows:
+        row = column.row(align=True)
+        for key in keys:
+            row.prop(state, "body_parts", index=bodyparts.INDEX[key], toggle=True,
+                     text=dict(bodyparts.PARTS)[key])
+    if not parts:
+        column.label(text="Switch on at least one part", icon="ERROR")
 
 
 class ANIMLAB_PT_skeleton(AnimationLabPanel, Panel):

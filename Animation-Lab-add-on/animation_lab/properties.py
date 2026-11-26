@@ -2,7 +2,7 @@
 not saved into the user's .blend files."""
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
+from bpy.props import BoolProperty, BoolVectorProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
 from bpy.types import PropertyGroup
 
 from . import library
@@ -45,6 +45,16 @@ def on_filter_changed(self, _context):
     self.page = 0
 
 
+def on_body_parts_changed(_self, context):
+    # a running preview shows the new selection of parts right away
+    from . import library, preferences, preview
+    if preview.is_active():
+        entry = library.animation(preview.animation_id())
+        if entry is not None:
+            preview.switch(context, entry, context.window_manager.animation_lab.mirror,
+                           preferences.get(context).match_scene_fps)
+
+
 def filtered_animations(state):
     """The animations the browser shows for the current skeleton, category and search."""
     category = None if state.category == ALL_CATEGORIES else state.category
@@ -76,6 +86,15 @@ class ANIMLAB_PG_state(PropertyGroup):
         name="Mirror",
         description="Apply the animation with left and right swapped",
         default=False,
+    )
+    # one per bodyparts.PARTS entry: Head, Spine, Hips, arms, hands, legs
+    body_parts: BoolVectorProperty(
+        name="Body Parts",
+        description="Which parts of the body the animation moves. Parts switched off keep their "
+                    "rest pose, or in the NLA Editor come from the strips below",
+        size=9,
+        default=(True,) * 9,
+        update=on_body_parts_changed,
     )
 
 

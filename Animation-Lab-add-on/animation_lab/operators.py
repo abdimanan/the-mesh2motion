@@ -4,7 +4,7 @@ import bpy
 from bpy.props import EnumProperty, IntProperty, StringProperty
 from bpy.types import Operator
 
-from . import apply, library, mixamo, preferences, preview, previews, properties, sync
+from . import apply, bodyparts, library, mixamo, preferences, preview, previews, properties, sync
 
 
 class ANIMLAB_OT_reload_library(Operator):
@@ -141,8 +141,12 @@ class ANIMLAB_OT_apply_animation(Operator):
 
         scene = context.scene
         scene_fps = round(scene.render.fps / scene.render.fps_base)
-        action = mixamo.action_for(context, entry, armature, scene_fps,
-                                   preferences.get(context).match_scene_fps, state.mirror)
+        parts = bodyparts.enabled(state)
+        if bodyparts.supported(entry) and not parts:
+            self.report({"ERROR"}, "Switch on at least one body part")
+            return {"CANCELLED"}
+        action = bodyparts.action_for(context, entry, armature, scene_fps,
+                                      preferences.get(context).match_scene_fps, state.mirror, parts)
 
         if self.mode == "NLA":
             apply.push_to_nla(armature, action, scene.frame_current)
@@ -194,6 +198,27 @@ class ANIMLAB_OT_preview_stop(Operator):
         return {"FINISHED"}
 
 
+class ANIMLAB_OT_body_parts_preset(Operator):
+    """Switch on a set of body parts"""
+
+    bl_idname = "animation_lab.body_parts_preset"
+    bl_label = "Body Parts Preset"
+    bl_options = {"INTERNAL"}
+
+    preset: EnumProperty(items=[(key, name, f"Only the {name.lower()}" if key != "ALL" else "The whole body")
+                                for key, (name, _parts) in bodyparts.PRESETS.items()])
+
+    @classmethod
+    def description(cls, _context, properties_):
+        name, _parts = bodyparts.PRESETS[properties_.preset]
+        return "Move the whole body" if properties_.preset == "ALL" else f"Move only the {name.lower()}"
+
+    def execute(self, context):
+        _name, parts = bodyparts.PRESETS[self.preset]
+        context.window_manager.animation_lab.body_parts = [key in parts for key, _ in bodyparts.PARTS]
+        return {"FINISHED"}
+
+
 class ANIMLAB_OT_sync(Operator):
     """Pull or push the My Animations folder with git"""
 
@@ -239,6 +264,7 @@ class ANIMLAB_OT_open_user_library(Operator):
 
 
 CLASSES = (
+    ANIMLAB_OT_body_parts_preset,
     ANIMLAB_OT_sync,
     ANIMLAB_OT_open_user_library,
     ANIMLAB_OT_reload_library,

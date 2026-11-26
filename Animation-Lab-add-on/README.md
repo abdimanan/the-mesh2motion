@@ -53,6 +53,13 @@ Select an animation and click **Preview**: it loops in the viewport, on the acti
 
 Animations are copied into your file (not linked), so it keeps working without the add-on. Applying the same animation again reuses the copy. Clips are retimed to play at their real speed at your scene's frame rate. Armatures with other bone names are refused with a message.
 
+## Body parts (and layering animations)
+
+For Human animations (on the Human rig or a Mixamo character), **Body Parts** under Mirror picks which parts the animation moves: Head, Spine, Hips, Left/Right Arm, Left/Right Hand (fingers), Left/Right Leg, with **All / Upper / Lower / Hands** presets. Apply, Push to NLA and Preview then use a copy of the clip without the switched-off parts, e.g. `Walk [Lower Body]`; the library clip is not changed.
+
+- With **Apply**, switched-off parts keep their rest pose.
+- With **Push to NLA**, they come from the strips below, which is how animations are layered: push `Walk` with **Lower**, then `Wave` with **Upper**, and the legs walk while the arms wave.
+
 ## Mixamo characters (Mixamo mode)
 
 Select a **Mixamo armature** (e.g. Y Bot or any character downloaded from Mixamo) and apply or preview a **Human** animation: the panel shows "Mixamo rig: 65/65 bones, converted" and the animation is converted onto that armature. Every Mixamo bone turns exactly like its Mesh2Motion bone (Mixamo's bones have different axes, so the keys can't just be renamed), and the hips carry the movement scaled to the character's height. The result is a normal action on your armature, so it can be mixed with Mixamo clips in the NLA Editor. Names like `mixamorig:Hips`, `mixamorig1:Hips`, `mixamorig_Hips` or plain `Hips` are recognised. No Mixamo data ships with the add-on: the conversion uses your armature.
