@@ -59,6 +59,19 @@ Select a **Mixamo armature** (e.g. Y Bot or any character downloaded from Mixamo
 
 *Edit → Preferences → Add-ons → Animation Lab*: thumbnail size, animations per page, and **Match Scene Frame Rate** (on by default; off keeps a clip's own frames).
 
+## My Animations (your own clips, synced with git)
+
+Your own animations, such as motion capture from RGB MoCap, live in `my-animations/` (same layout as the bundled library: `catalog.json`, `human.blend`, `thumbnails/`). They show up in the browser in the **My Animations** category, next to the Mesh2Motion clips, and work with Preview, Apply, Push to NLA, Mirror and Mixamo mode.
+
+- **Add a clip** (a BVH with Mixamo bone names, e.g. RGB MoCap's `motion.bvh`). It is retargeted onto the Human rig and gets a thumbnail:
+
+  ```bash
+  blender -b --factory-startup --python tools/my_animations/add_bvh.py -- --bvh motion.bvh --name "Testing Motion"
+  ```
+
+- **Sync between computers**: the **My Animations** sub-panel has **Pull** (git pull, fast-forward only) and **Push** (commits only `my-animations/` and pushes), like Hand Poses.
+- The folder defaults to `~/Documents/blender-addons/the-mesh2motion/Animation-Lab-add-on/my-animations`. If your clone is elsewhere, set *Preferences → Add-ons → Animation Lab → My Animations Folder*.
+
 ## Build the library
 
 Needs Blender 4.2 or newer (tested with 4.5 LTS) and the `mesh2motion-app` folder next to this one.

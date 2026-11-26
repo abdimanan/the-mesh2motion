@@ -12,18 +12,74 @@ LIBRARY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "library"
 CATALOG_FILE = "catalog.json"
 SUPPORTED_FORMAT_VERSION = 1
 
+# "My Animations": the user's own clips (e.g. motion capture), kept outside the add-on so
+# reinstalling or updating it does not lose them. Same layout as the bundled library
+# (catalog.json, <skeleton>.blend, thumbnails/); its entries are added to the bundled ones.
+# Made by tools/my_animations/add_bvh.py. The folder is set in the add-on preferences; the
+# default is the my-animations/ folder of a the-mesh2motion clone in ~/Documents/blender-addons,
+# which the panel's Pull / Push buttons sync with git.
+DEFAULT_USER_LIBRARY_DIR = os.path.join(os.path.expanduser("~"), "Documents", "blender-addons", "the-mesh2motion",
+                                        "Animation-Lab-add-on", "my-animations")
+USER_LIBRARY_DIR = DEFAULT_USER_LIBRARY_DIR
+
 _catalog = None
 _load_error = None
+_user_load_error = None
 
 
 def catalog_path():
     return os.path.join(LIBRARY_DIR, CATALOG_FILE)
 
 
+def set_user_library_dir(path):
+    global USER_LIBRARY_DIR
+    USER_LIBRARY_DIR = os.path.abspath(os.path.expanduser(path)) if path else DEFAULT_USER_LIBRARY_DIR
+    reload()
+
+
+def user_load_error():
+    catalog()
+    return _user_load_error
+
+
+def user_animations():
+    return [entry for entry in animations() if entry.get("user")]
+
+
+def _merge_user_library(data):
+    """Adds the My Animations entries, with their files as absolute paths (os.path.join keeps
+    an absolute second part, so file_path() works for both libraries)."""
+    global _user_load_error
+    path = os.path.join(USER_LIBRARY_DIR, CATALOG_FILE)
+    if not os.path.isfile(path):
+        return
+    try:
+        with open(path, encoding="utf-8") as catalog_file:
+            user = json.load(catalog_file)
+        if user.get("format_version") != SUPPORTED_FORMAT_VERSION:
+            raise ValueError(f"catalog format {user.get('format_version')} is not supported")
+    except (OSError, ValueError) as error:
+        _user_load_error = f"My Animations could not be read: {error}"
+        return
+    known = {entry["key"]: entry for entry in data["skeletons"]}
+    ids = {entry["id"] for entry in data["animations"]}
+    for entry in user.get("animations", []):
+        if entry.get("skeleton") not in known or entry.get("id") in ids:
+            continue
+        entry = dict(entry, user=True)
+        for key in ("blend_file", "thumbnail"):
+            if entry.get(key):
+                entry[key] = os.path.join(USER_LIBRARY_DIR, entry[key])
+        data["animations"].append(entry)
+        known[entry["skeleton"]]["animations"] = known[entry["skeleton"]].get("animations", 0) + 1
+        ids.add(entry["id"])
+
+
 def reload():
-    global _catalog, _load_error
+    global _catalog, _load_error, _user_load_error
     _catalog = None
     _load_error = None
+    _user_load_error = None
 
 
 def catalog():
@@ -37,6 +93,7 @@ def catalog():
             data = json.load(catalog_file)
         if data.get("format_version") != SUPPORTED_FORMAT_VERSION:
             raise ValueError(f"catalog format {data.get('format_version')} is not supported")
+        _merge_user_library(data)
         _catalog = data
     except FileNotFoundError:
         _load_error = "The animation library is not built. Run tools/build_library/build.sh."

@@ -1,7 +1,7 @@
 """Add-on preferences (Edit > Preferences > Add-ons > Animation Lab)."""
 
 import bpy
-from bpy.props import BoolProperty, FloatProperty, IntProperty
+from bpy.props import BoolProperty, FloatProperty, IntProperty, StringProperty
 from bpy.types import AddonPreferences
 
 from . import library
@@ -9,6 +9,10 @@ from . import library
 
 def get(context):
     return context.preferences.addons[__package__].preferences
+
+
+def _user_library_changed(self, _context):
+    library.set_user_library_dir(self.user_library)
 
 
 class ANIMLAB_AP_preferences(AddonPreferences):
@@ -36,6 +40,15 @@ class ANIMLAB_AP_preferences(AddonPreferences):
         default=True,
     )
 
+    user_library: StringProperty(
+        name="My Animations Folder",
+        description="Folder with your own animations (made by tools/my_animations/add_bvh.py). "
+                    "They appear in the browser next to the Mesh2Motion clips. Empty: the default folder",
+        subtype="DIR_PATH",
+        default="",
+        update=_user_library_changed,
+    )
+
     def draw(self, context):
         layout = self.layout
         layout.prop(self, "thumbnail_scale")
@@ -52,9 +65,24 @@ class ANIMLAB_AP_preferences(AddonPreferences):
             box.label(text=f"{animations} animations for {len(library.skeletons())} skeletons")
         box.label(text=library.LIBRARY_DIR, icon="FILE_FOLDER")
 
+        box = layout.box()
+        box.label(text="My Animations", icon="USER")
+        box.prop(self, "user_library")
+        box.label(text=library.USER_LIBRARY_DIR, icon="FILE_FOLDER")
+        user_error = library.user_load_error()
+        if user_error:
+            box.label(text=user_error, icon="ERROR")
+        else:
+            box.label(text=f"{len(library.user_animations())} animations")
+        box.operator("animation_lab.reload_library", icon="FILE_REFRESH")
+
 
 def register():
     bpy.utils.register_class(ANIMLAB_AP_preferences)
+    try:
+        library.set_user_library_dir(get(bpy.context).user_library)
+    except (AttributeError, KeyError):
+        library.set_user_library_dir("")
 
 
 def unregister():

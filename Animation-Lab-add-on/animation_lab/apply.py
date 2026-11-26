@@ -148,7 +148,8 @@ def get_action(entry, scene_fps, match_scene_fps=True, mirrored=False):
             return action
 
     skeleton = library.skeleton(entry["skeleton"])
-    action = _append(skeleton["blend_file"], "actions", entry["action"])
+    # My Animations entries live in their own .blend (an absolute path)
+    action = _append(entry.get("blend_file") or skeleton["blend_file"], "actions", entry["action"])
     action.use_fake_user = False  # the object or NLA strip using it keeps it in the file
     action[ID_PROPERTY] = entry["id"]
     action[MIRRORED_PROPERTY] = mirrored

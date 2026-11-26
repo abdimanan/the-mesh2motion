@@ -164,7 +164,37 @@ class ANIMLAB_PT_skeleton(AnimationLabPanel, Panel):
         layout.operator(ANIMLAB_OT_reload_library.bl_idname, icon="FILE_REFRESH")
 
 
-CLASSES = (ANIMLAB_PT_library, ANIMLAB_PT_selection, ANIMLAB_PT_skeleton)
+class ANIMLAB_PT_my_animations(AnimationLabPanel, Panel):
+    bl_label = "My Animations"
+    bl_parent_id = "ANIMLAB_PT_library"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw(self, context):
+        from . import sync
+        layout = self.layout
+        folder = library.USER_LIBRARY_DIR
+        column = layout.column(align=True)
+        error = library.user_load_error()
+        if error:
+            column.label(text=error, icon="ERROR")
+        column.label(text=f"{len(library.user_animations())} animations", icon="USER")
+        column.label(text=folder)
+        row = column.row(align=True)
+        row.operator("animation_lab.open_user_library", icon="FILE_FOLDER")
+        row.operator(ANIMLAB_OT_reload_library.bl_idname, text="Reload", icon="FILE_REFRESH")
+        if sync.repo_root(folder):
+            column.separator()
+            column.label(text=f"Git: {sync.status(folder) or 'unknown'}", icon="URL")
+            row = column.row(align=True)
+            row.operator("animation_lab.sync", text="Pull", icon="IMPORT").action = "PULL"
+            row.operator("animation_lab.sync", text="Push", icon="EXPORT").action = "PUSH"
+        else:
+            column.label(text="To sync with your other computers, set", icon="INFO")
+            column.label(text="Preferences > My Animations Folder to your")
+            column.label(text="clone's Animation-Lab-add-on/my-animations.")
+
+
+CLASSES = (ANIMLAB_PT_library, ANIMLAB_PT_selection, ANIMLAB_PT_my_animations, ANIMLAB_PT_skeleton)
 
 
 def register():

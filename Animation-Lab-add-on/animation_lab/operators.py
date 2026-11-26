@@ -4,7 +4,7 @@ import bpy
 from bpy.props import EnumProperty, IntProperty, StringProperty
 from bpy.types import Operator
 
-from . import apply, library, mixamo, preferences, preview, previews, properties
+from . import apply, library, mixamo, preferences, preview, previews, properties, sync
 
 
 class ANIMLAB_OT_reload_library(Operator):
@@ -194,7 +194,53 @@ class ANIMLAB_OT_preview_stop(Operator):
         return {"FINISHED"}
 
 
+class ANIMLAB_OT_sync(Operator):
+    """Pull or push the My Animations folder with git"""
+
+    bl_idname = "animation_lab.sync"
+    bl_label = "Sync My Animations"
+    bl_options = {"INTERNAL"}
+
+    action: EnumProperty(items=(("PULL", "Pull", "Get the animations pushed from your other computers"),
+                                ("PUSH", "Push", "Commit and push the animations added on this computer")))
+    message: StringProperty(name="Message", default="Update my animations")
+
+    @classmethod
+    def description(cls, _context, properties_):
+        return {"PULL": "Get the animations pushed from your other computers (git pull)",
+                "PUSH": "Commit the My Animations folder's changes and push them (git commit + push)"}[properties_.action]
+
+    def execute(self, context):
+        folder = library.USER_LIBRARY_DIR
+        ok, out = sync.pull(folder) if self.action == "PULL" else sync.push(folder, self.message)
+        if ok and self.action == "PULL":
+            library.reload()
+            previews.clear()
+        last = (out.strip().splitlines() or [""])[-1]
+        self.report({"INFO"} if ok else {"ERROR"}, f"{self.action.title()}: {last}" if last else self.action.title())
+        print(f"Animation Lab {self.action.lower()}:\n{out}")
+        for area in context.screen.areas if context.screen else []:
+            area.tag_redraw()
+        return {"FINISHED"} if ok else {"CANCELLED"}
+
+
+class ANIMLAB_OT_open_user_library(Operator):
+    """Show the My Animations folder in your computer's file browser"""
+
+    bl_idname = "animation_lab.open_user_library"
+    bl_label = "Open Folder"
+    bl_options = {"INTERNAL"}
+
+    def execute(self, _context):
+        import os
+        os.makedirs(library.USER_LIBRARY_DIR, exist_ok=True)
+        bpy.ops.wm.path_open(filepath=library.USER_LIBRARY_DIR)
+        return {"FINISHED"}
+
+
 CLASSES = (
+    ANIMLAB_OT_sync,
+    ANIMLAB_OT_open_user_library,
     ANIMLAB_OT_reload_library,
     ANIMLAB_OT_select_animation,
     ANIMLAB_OT_change_page,
