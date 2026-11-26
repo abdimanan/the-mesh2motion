@@ -5,4 +5,6 @@ animation_lab/library/catalog.json
 animation_lab/library/blender_assets.cats.txt
 __pycache__/
 animation_lab/library/thumbnails/
-dist/
+# the built zip is kept in git so a fresh clone can install the add-on directly
+dist/*
+!dist/animation_lab-*.zip

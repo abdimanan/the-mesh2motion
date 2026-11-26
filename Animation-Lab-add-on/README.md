@@ -18,13 +18,15 @@ Animation-Lab-add-on/
 │       └── blender_assets.cats.txt
 ├── tools/build_library/      builds the library from mesh2motion-app/static
 ├── tools/package_addon.sh    builds dist/animation_lab-<version>.zip
-├── dist/                     the installable zip (not in git)
+├── dist/                     the installable zip (in git, ready to install)
 └── tests/                    run inside Blender
 ```
 
 ## Install in Blender
 
 Needs Blender 4.4 or newer.
+
+The ready-to-install zip is in the repo: `dist/animation_lab-0.1.0.zip`. To rebuild it after changing the add-on:
 
 ```bash
 tools/package_addon.sh        # builds the library and dist/animation_lab-0.1.0.zip (about 45 MB)
