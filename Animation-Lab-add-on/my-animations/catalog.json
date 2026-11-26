@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "animations": [
+    {
+      "id": "my/human/testing_motion",
+      "name": "Testing Motion",
+      "action": "Testing Motion",
+      "skeleton": "human",
+      "pack": "my",
+      "category": "My Animations",
+      "tags": [
+        "human",
+        "mocap",
+        "motion",
+        "my",
+        "rgb",
+        "test",
+        "testing"
+      ],
+      "frame_start": 1,
+      "frame_end": 715,
+      "fps": 30,
+      "duration": 23.8,
+      "root_motion": false,
+      "blend_file": "human.blend",
+      "thumbnail": "thumbnails/human/testing_motion.png",
+      "source": "motion.bvh"
+    }
+  ]
+}
